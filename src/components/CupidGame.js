@@ -277,12 +277,12 @@ const CupidGame = ({ onBack }) => {
       gameStateRef.current.hearts.push({
         x: Math.random() * (800 - 80) + 40,
         y: -50,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: Math.random() * 1.5 + 1,
-        size: Math.random() * 10 + 18,
-        color: `hsl(${Math.random() * 60 + 320}, 70%, 65%)`,
+        vx: (Math.random() - 0.5) * 0.3, // 減少橫向移動，更溫和的飄動
+        vy: Math.random() * 1 + 1.5, // 主要向下移動，速度更穩定
+        size: Math.random() * 10 + 25, // 調整大小適合 emoji
+        color: `hsl(${Math.random() * 40 + 320}, 75%, 65%)`, // 更集中的粉紅色系
         rotation: 0,
-        rotationSpeed: (Math.random() - 0.5) * 0.15,
+        rotationSpeed: (Math.random() - 0.5) * 0.03, // 進一步減少旋轉
         blessing: randomBlessing,
         id: Date.now() + Math.random()
       });
@@ -324,7 +324,6 @@ const CupidGame = ({ onBack }) => {
   // 更新遊戲邏輯
   const updateGame = useCallback(() => {
     const state = gameStateRef.current;
-    console.log('updateGame called, arrows before:', state.arrows.length);
 
     // 更新箭頭位置
     state.arrows = state.arrows.filter(arrow => {
@@ -332,21 +331,14 @@ const CupidGame = ({ onBack }) => {
       arrow.y += arrow.vy;
       
       // 移除超出畫布的箭頭
-      const inBounds = arrow.x >= 0 && arrow.x <= 800 && 
-                      arrow.y >= 0 && arrow.y <= 500;
-      
-      if (!inBounds) {
-        console.log('Arrow removed (out of bounds):', arrow);
-      }
-      
-      return inBounds;
+      return arrow.x >= 0 && arrow.x <= 800 && 
+             arrow.y >= 0 && arrow.y <= 500;
     });
     
-    console.log('updateGame called, arrows after:', state.arrows.length);
-
     // 更新愛心位置
     state.hearts = state.hearts.filter(heart => {
-      heart.x += heart.vx;
+      // 添加輕微的飄動效果
+      heart.x += heart.vx + Math.sin(Date.now() * 0.001 + heart.id) * 0.2;
       heart.y += heart.vy;
       heart.rotation += heart.rotationSpeed;
       
@@ -369,7 +361,6 @@ const CupidGame = ({ onBack }) => {
   // 遊戲循環
   const gameLoop = useCallback(() => {
     if (gameStateRef.current.gameStarted && !gameStateRef.current.gameEnded) {
-      console.log('Game loop running, arrows:', gameStateRef.current.arrows.length);
       updateGame();
       
       // 直接在這裡繪製遊戲，避免依賴問題
@@ -461,40 +452,37 @@ const CupidGame = ({ onBack }) => {
           ctx.translate(heart.x, heart.y);
           ctx.rotate(heart.rotation);
           
-          // 愛心主體
-          ctx.fillStyle = heart.color;
-          const size = heart.size;
-          ctx.beginPath();
-          ctx.moveTo(0, size * 0.3);
-          ctx.bezierCurveTo(-size * 0.5, -size * 0.2, -size * 0.5, size * 0.2, 0, size * 0.5);
-          ctx.bezierCurveTo(size * 0.5, size * 0.2, size * 0.5, -size * 0.2, 0, size * 0.3);
-          ctx.fill();
+          // 使用 emoji 愛心
+          ctx.font = `${heart.size}px serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
           
-          // 愛心光暈
-          ctx.globalAlpha = 0.3;
-          ctx.fillStyle = 'white';
-          ctx.beginPath();
-          ctx.moveTo(0, size * 0.25);
-          ctx.bezierCurveTo(-size * 0.6, -size * 0.25, -size * 0.6, size * 0.25, 0, size * 0.6);
-          ctx.bezierCurveTo(size * 0.6, size * 0.25, size * 0.6, -size * 0.25, 0, size * 0.25);
-          ctx.fill();
-          ctx.globalAlpha = 1;
+          // 愛心陰影
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+          ctx.fillText('💖', 2, 2);
+          
+          // 主要愛心
+          ctx.fillStyle = heart.color;
+          ctx.fillText('💖', 0, 0);
           
           ctx.restore();
           
-          // 在愛心上方顯示祝福詞
-          if (heart.y > 40) {
+          // 在愛心旁邊顯示祝福詞（調整位置）
+          if (heart.y > 30) {
             ctx.save();
-            ctx.font = 'bold 10px "Arial", sans-serif';
+            ctx.font = 'bold 11px "Arial", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 3;
             
-            const keywords = heart.blessing.substring(0, 3) + '..';
+            const keywords = heart.blessing.substring(0, 4) + '..';
             
-            ctx.strokeText(keywords, heart.x, heart.y - heart.size - 8);
-            ctx.fillText(keywords, heart.x, heart.y - heart.size - 8);
+            // 文字位置調整到愛心上方一點點
+            const textY = heart.y - heart.size * 0.6 - 5;
+            
+            ctx.strokeText(keywords, heart.x, textY);
+            ctx.fillText(keywords, heart.x, textY);
             
             ctx.restore();
           }
