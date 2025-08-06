@@ -228,45 +228,6 @@ const CupidGame = ({ onBack }) => {
     console.log('Game initialized!', gameStateRef.current);
   }, []);
 
-  // 射箭
-  const shootArrow = useCallback((mouseX, mouseY) => {
-    console.log('shootArrow called with:', mouseX, mouseY);
-    const canvas = canvasRef.current;
-    if (!canvas || !gameStateRef.current.gameStarted || gameStateRef.current.gameEnded) {
-      console.log('shootArrow blocked:', {
-        canvas: !!canvas,
-        gameStarted: gameStateRef.current.gameStarted,
-        gameEnded: gameStateRef.current.gameEnded
-      });
-      return;
-    }
-
-    const rect = canvas.getBoundingClientRect();
-    const targetX = (mouseX - rect.left) * (800 / rect.width);
-    const targetY = (mouseY - rect.top) * (500 / rect.height);
-
-    console.log('Target position:', targetX, targetY);
-
-    const cupid = gameStateRef.current.cupid;
-    const dx = targetX - cupid.x;
-    const dy = targetY - cupid.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance > 0) {
-      const speed = 8;
-      const newArrow = {
-        x: cupid.x,
-        y: cupid.y,
-        vx: (dx / distance) * speed,
-        vy: (dy / distance) * speed,
-        id: Date.now() + Math.random()
-      };
-      gameStateRef.current.arrows.push(newArrow);
-      console.log('Arrow created:', newArrow);
-      console.log('Total arrows:', gameStateRef.current.arrows.length);
-    }
-  }, []);
-
   // 生成愛心
   const spawnHeart = useCallback(() => {
     const now = Date.now();
