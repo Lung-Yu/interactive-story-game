@@ -70,10 +70,10 @@ const GameCanvas = styled.canvas`
   box-shadow: 0 10px 30px rgba(0,0,0,0.2);
   cursor: crosshair;
   margin-top: 80px;
-  width: 100%;
-  max-width: 1000px;
-  height: 70vh;
-  min-height: 500px;
+  max-width: 900px;
+  width: 90%;
+  aspect-ratio: 4/3;
+  min-height: 400px;
 `;
 
 const Instructions = styled.div`
@@ -138,20 +138,41 @@ const BlessingModal = styled.div`
   box-shadow: 0 20px 60px rgba(0,0,0,0.3);
   z-index: 200;
   text-align: center;
-  max-width: 400px;
+  max-width: 450px;
   width: 90%;
+  border: 3px solid #ff6b6b;
+  animation: bounceIn 0.6s ease-out;
+
+  @keyframes bounceIn {
+    0% {
+      transform: translate(-50%, -50%) scale(0.3);
+      opacity: 0;
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+    70% {
+      transform: translate(-50%, -50%) scale(0.9);
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+  }
 
   h3 {
     color: #e74c3c;
     margin-bottom: 15px;
-    font-size: 1.3rem;
+    font-size: 1.4rem;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
   }
 
   p {
     color: #333;
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     line-height: 1.6;
     margin-bottom: 20px;
+    font-weight: 500;
   }
 
   button {
@@ -225,8 +246,11 @@ const CupidGame = ({ onBack }) => {
     if (!canvas) return;
 
     // 設置更大的畫布尺寸
-    canvas.width = Math.min(1000, window.innerWidth - 80);
-    canvas.height = Math.max(500, Math.min(window.innerHeight * 0.7, 700));
+    const containerWidth = Math.min(900, window.innerWidth - 80);
+    const containerHeight = Math.max(400, containerWidth * 0.75); // 4:3 比例
+    
+    canvas.width = containerWidth;
+    canvas.height = containerHeight;
 
     gameStateRef.current = {
       score: 0,
@@ -239,7 +263,7 @@ const CupidGame = ({ onBack }) => {
       lastHeartSpawn: 0,
       cupid: { 
         x: canvas.width / 2, 
-        y: canvas.height - 50, 
+        y: canvas.height - 80, 
         angle: 0 
       },
       mouse: { x: canvas.width / 2, y: canvas.height / 2 }
@@ -286,15 +310,19 @@ const CupidGame = ({ onBack }) => {
 
     const now = Date.now();
     if (now - gameStateRef.current.lastHeartSpawn > 1500) {
+      // 隨機選擇一個祝福詞
+      const randomBlessing = blessings[Math.floor(Math.random() * blessings.length)];
+      
       gameStateRef.current.hearts.push({
-        x: Math.random() * (canvas.width - 40) + 20,
-        y: -30,
-        vx: (Math.random() - 0.5) * 2,
-        vy: Math.random() * 2 + 1,
-        size: Math.random() * 15 + 20,
-        color: `hsl(${Math.random() * 60 + 320}, 70%, 60%)`,
+        x: Math.random() * (canvas.width - 80) + 40,
+        y: -50,
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: Math.random() * 1.5 + 1,
+        size: Math.random() * 10 + 18,
+        color: `hsl(${Math.random() * 60 + 320}, 70%, 65%)`,
         rotation: 0,
-        rotationSpeed: (Math.random() - 0.5) * 0.2,
+        rotationSpeed: (Math.random() - 0.5) * 0.15,
+        blessing: randomBlessing, // 添加祝福詞
         id: Date.now() + Math.random()
       });
       gameStateRef.current.lastHeartSpawn = now;
@@ -314,20 +342,17 @@ const CupidGame = ({ onBack }) => {
         if (distance < heart.size / 2) {
           // 命中愛心
           state.arrows.splice(arrowIndex, 1);
-          state.hearts.splice(heartIndex, 1);
+          const hitHeart = state.hearts.splice(heartIndex, 1)[0];
           state.score += 10;
           state.hits += 1;
           
           setScore(state.score);
           setHits(state.hits);
           
-          // 隨機顯示祝福詞
-          if (Math.random() < 0.3) {
-            const blessing = blessings[Math.floor(Math.random() * blessings.length)];
-            setCurrentBlessing(blessing);
-            setShowBlessing(true);
-            setTimeout(() => setShowBlessing(false), 3000);
-          }
+          // 顯示射中愛心的祝福詞
+          setCurrentBlessing(hitHeart.blessing);
+          setShowBlessing(true);
+          setTimeout(() => setShowBlessing(false), 2500);
         }
       });
     });
@@ -397,55 +422,74 @@ const CupidGame = ({ onBack }) => {
 
     // 繪製邱比特
     const cupid = state.cupid;
+    
+    // 邱比特身體 (先畫身體)
+    ctx.fillStyle = '#FFE4B5';
+    ctx.beginPath();
+    ctx.arc(cupid.x, cupid.y, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 翅膀
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.strokeStyle = 'rgba(200, 200, 200, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(cupid.x - 18, cupid.y - 5, 10, 18, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cupid.x + 18, cupid.y - 5, 10, 18, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 弓箭 (相對於邱比特位置)
     ctx.save();
     ctx.translate(cupid.x, cupid.y);
     ctx.rotate(cupid.angle);
     
-    // 弓箭
+    // 弓
     ctx.strokeStyle = '#8B4513';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(0, 0, 25, 0.2, Math.PI - 0.2);
+    ctx.arc(0, 0, 30, 0.3, Math.PI - 0.3);
     ctx.stroke();
     
     // 箭
     ctx.strokeStyle = '#CD853F';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(15, 0);
-    ctx.lineTo(35, 0);
+    ctx.moveTo(20, 0);
+    ctx.lineTo(40, 0);
     ctx.stroke();
     
     // 箭頭
     ctx.beginPath();
-    ctx.moveTo(35, 0);
-    ctx.lineTo(30, -3);
-    ctx.moveTo(35, 0);
-    ctx.lineTo(30, 3);
+    ctx.moveTo(40, 0);
+    ctx.lineTo(35, -3);
+    ctx.moveTo(40, 0);
+    ctx.lineTo(35, 3);
+    ctx.stroke();
+    
+    // 箭羽
+    ctx.strokeStyle = '#FF6B6B';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(15, -2);
+    ctx.moveTo(20, 0);
+    ctx.lineTo(15, 2);
     ctx.stroke();
     
     ctx.restore();
-
-    // 邱比特身體
-    ctx.fillStyle = '#FFE4B5';
-    ctx.beginPath();
-    ctx.arc(cupid.x, cupid.y - 5, 12, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 翅膀
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-    ctx.beginPath();
-    ctx.ellipse(cupid.x - 15, cupid.y - 10, 8, 15, -0.3, 0, Math.PI * 2);
-    ctx.ellipse(cupid.x + 15, cupid.y - 10, 8, 15, 0.3, 0, Math.PI * 2);
-    ctx.fill();
 
     // 繪製愛心
     state.hearts.forEach(heart => {
       ctx.save();
       ctx.translate(heart.x, heart.y);
       ctx.rotate(heart.rotation);
-      ctx.fillStyle = heart.color;
       
+      // 愛心主體
+      ctx.fillStyle = heart.color;
       const size = heart.size;
       ctx.beginPath();
       ctx.moveTo(0, size * 0.3);
@@ -453,7 +497,37 @@ const CupidGame = ({ onBack }) => {
       ctx.bezierCurveTo(size * 0.5, size * 0.2, size * 0.5, -size * 0.2, 0, size * 0.3);
       ctx.fill();
       
+      // 愛心光暈
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.25);
+      ctx.bezierCurveTo(-size * 0.6, -size * 0.25, -size * 0.6, size * 0.25, 0, size * 0.6);
+      ctx.bezierCurveTo(size * 0.6, size * 0.25, size * 0.6, -size * 0.25, 0, size * 0.25);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      
       ctx.restore();
+      
+      // 在愛心上方顯示祝福詞（簡化版）
+      if (heart.y > 40) { // 只有當愛心不在頂部時才顯示文字
+        ctx.save();
+        ctx.font = 'bold 10px "Arial", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 2;
+        
+        // 簡化的祝福關鍵字
+        const keywords = heart.blessing.substring(0, 3) + '..';
+        
+        // 文字描邊
+        ctx.strokeText(keywords, heart.x, heart.y - heart.size - 8);
+        // 文字填充
+        ctx.fillText(keywords, heart.x, heart.y - heart.size - 8);
+        
+        ctx.restore();
+      }
     });
 
     // 繪製箭頭
@@ -462,18 +536,31 @@ const CupidGame = ({ onBack }) => {
       ctx.translate(arrow.x, arrow.y);
       ctx.rotate(Math.atan2(arrow.vy, arrow.vx));
       
+      // 箭桿
       ctx.strokeStyle = '#8B4513';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-15, 0);
-      ctx.lineTo(5, 0);
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(8, 0);
       ctx.stroke();
       
+      // 箭頭
+      ctx.fillStyle = '#CD853F';
       ctx.beginPath();
-      ctx.moveTo(5, 0);
-      ctx.lineTo(0, -3);
-      ctx.moveTo(5, 0);
-      ctx.lineTo(0, 3);
+      ctx.moveTo(8, 0);
+      ctx.lineTo(0, -4);
+      ctx.lineTo(0, 4);
+      ctx.closePath();
+      ctx.fill();
+      
+      // 箭羽
+      ctx.strokeStyle = '#FF6B6B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(-25, -3);
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(-25, 3);
       ctx.stroke();
       
       ctx.restore();
@@ -537,6 +624,19 @@ const CupidGame = ({ onBack }) => {
   // 開始遊戲循環
   useEffect(() => {
     if (gameStarted && !gameEnded) {
+      // 確保 canvas 有正確尺寸
+      const canvas = canvasRef.current;
+      if (canvas && (canvas.width === 0 || canvas.height === 0)) {
+        const containerWidth = Math.min(900, window.innerWidth - 80);
+        const containerHeight = Math.max(400, containerWidth * 0.75);
+        canvas.width = containerWidth;
+        canvas.height = containerHeight;
+        
+        // 更新邱比特位置
+        gameStateRef.current.cupid.x = canvas.width / 2;
+        gameStateRef.current.cupid.y = canvas.height - 80;
+      }
+      
       gameLoop();
     }
 
@@ -640,16 +740,16 @@ const CupidGame = ({ onBack }) => {
             射中愛心獲得10分
           </li>
           <li className="instruction-item">
+            <span className="instruction-icon">✨</span>
+            愛心上顯示祝福詞預覽
+          </li>
+          <li className="instruction-item">
             <span className="instruction-icon">🎊</span>
-            隨機獲得浪漫祝福詞
+            射中後獲得完整祝福
           </li>
           <li className="instruction-item">
             <span className="instruction-icon">⏰</span>
             60秒內挑戰最高分
-          </li>
-          <li className="instruction-item">
-            <span className="instruction-icon">🏹</span>
-            成為最強愛神邱比特
           </li>
         </ul>
       </Instructions>
@@ -658,10 +758,18 @@ const CupidGame = ({ onBack }) => {
         <>
           <Overlay />
           <BlessingModal>
-            <h3>🎊 獲得祝福</h3>
-            <p>{currentBlessing}</p>
+            <h3>� 射中愛心！</h3>
+            <p>�🎊 獲得祝福詞：</p>
+            <p style={{ 
+              fontSize: '1.3rem', 
+              fontWeight: 'bold', 
+              color: '#e74c3c',
+              textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+            }}>
+              {currentBlessing}
+            </p>
             <button onClick={() => setShowBlessing(false)}>
-              繼續遊戲
+              繼續射箭 🏹
             </button>
           </BlessingModal>
         </>
