@@ -128,7 +128,7 @@ const RestartButton = styled.button`
   }
 `;
 
-const QuizGame = () => {
+const QuizGame = ({ onBackToLobby }) => {
   const questions = [
     {
       question: "新郎最喜歡的顏色是什麼？",

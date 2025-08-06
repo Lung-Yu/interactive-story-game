@@ -81,7 +81,7 @@ const WishItem = styled.div`
 `;
 
 const Modal = styled.div`
-  display: ${props => props.show ? 'block' : 'none'};
+  display: ${props => props.$show ? 'block' : 'none'};
   position: fixed;
   top: 0;
   left: 0;
@@ -183,14 +183,20 @@ const EmptyMessage = styled.p`
   font-style: italic;
 `;
 
-const WishesGame = () => {
+const WishesGame = ({ onBackToLobby }) => {
   const canvasRef = useRef(null);
   const [wishes, setWishes] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [wishName, setWishName] = useState('');
   const [wishMessage, setWishMessage] = useState('');
   const [stars, setStars] = useState([]);
+  const starsRef = useRef([]);
   const animationRef = useRef();
+
+  // 保持 starsRef 與 stars 同步
+  useEffect(() => {
+    starsRef.current = stars;
+  }, [stars]);
 
   useEffect(() => {
     // 從 localStorage 載入祝福
@@ -240,7 +246,7 @@ const WishesGame = () => {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
       // 繪製星星
-      stars.forEach(star => {
+      starsRef.current.forEach(star => {
         star.twinkle += star.speed;
         const alpha = (Math.sin(star.twinkle) + 1) / 2;
         
@@ -278,7 +284,7 @@ const WishesGame = () => {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [stars]);
+  }, []); // 移除 stars 依賴以避免無限循環
 
   const handleCanvasClick = (e) => {
     const rect = e.target.getBoundingClientRect();
@@ -371,7 +377,7 @@ const WishesGame = () => {
         </WishesList>
       </WishesContainer>
       
-      <Modal show={showModal} onClick={(e) => e.target === e.currentTarget && handleCloseModal()}>
+      <Modal $show={showModal} onClick={(e) => e.target === e.currentTarget && handleCloseModal()}>
         <ModalContent>
           <h3>✨ 寫下您的祝福</h3>
           <Input

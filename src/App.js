@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
+import GameLobby from './components/GameLobby';
 import QuizGame from './components/QuizGame';
 import WishesGame from './components/WishesGame';
+import CupidGame from './components/CupidGame';
 
 const Container = styled.div`
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
+  min-height: 100vh;
 `;
 
 const Header = styled.header`
@@ -26,39 +29,30 @@ const Header = styled.header`
   }
 `;
 
-const GameMenu = styled.nav`
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  margin-bottom: 30px;
-  flex-wrap: wrap;
-`;
-
-const GameButton = styled.button`
-  padding: 15px 25px;
+const BackButton = styled.button`
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  padding: 12px 20px;
   border: none;
   border-radius: 25px;
   background: rgba(255,255,255,0.2);
   color: white;
-  font-size: 1.1rem;
+  font-size: 1rem;
   cursor: pointer;
   transition: all 0.3s ease;
   backdrop-filter: blur(10px);
-  border: 2px solid transparent;
+  z-index: 1000;
 
   &:hover {
     background: rgba(255,255,255,0.3);
     transform: translateY(-2px);
   }
 
-  &.active {
-    background: rgba(255,255,255,0.9);
-    color: #667eea;
-    border-color: #667eea;
-  }
-
   @media (max-width: 768px) {
-    width: 200px;
+    position: static;
+    margin-bottom: 20px;
+    width: 100%;
   }
 `;
 
@@ -68,39 +62,43 @@ const GameContainer = styled.div`
   padding: 30px;
   backdrop-filter: blur(10px);
   box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  min-height: 500px;
 `;
 
 function App() {
-  const [currentGame, setCurrentGame] = useState('quiz');
+  const [currentGame, setCurrentGame] = useState('lobby');
 
-  const games = [
-    { id: 'quiz', name: '🎯 新人秘密', component: QuizGame },
-    { id: 'wishes', name: '🌟 祝福星空', component: WishesGame }
-  ];
+  const games = {
+    lobby: GameLobby,
+    quiz: QuizGame,
+    wishes: WishesGame,
+    cupid: CupidGame
+  };
 
-  const CurrentGameComponent = games.find(game => game.id === currentGame)?.component;
+  const CurrentGameComponent = games[currentGame];
+  const isInGame = currentGame !== 'lobby';
 
   return (
     <Container>
+      {isInGame && (
+        <BackButton onClick={() => setCurrentGame('lobby')}>
+          ← 返回遊戲大廳
+        </BackButton>
+      )}
+      
       <Header>
         <h1>💕 愛的遊戲時光 💕</h1>
         <p>為新人送上最溫馨的祝福</p>
       </Header>
       
-      <GameMenu>
-        {games.map(game => (
-          <GameButton
-            key={game.id}
-            className={currentGame === game.id ? 'active' : ''}
-            onClick={() => setCurrentGame(game.id)}
-          >
-            {game.name}
-          </GameButton>
-        ))}
-      </GameMenu>
-      
       <GameContainer>
-        {CurrentGameComponent && <CurrentGameComponent />}
+        {CurrentGameComponent && (
+          <CurrentGameComponent 
+            onGameSelect={setCurrentGame}
+            onBackToLobby={() => setCurrentGame('lobby')}
+            onBack={() => setCurrentGame('lobby')}
+          />
+        )}
       </GameContainer>
     </Container>
   );
