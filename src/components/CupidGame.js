@@ -224,6 +224,8 @@ const CupidGame = ({ onBack }) => {
     setGameStarted(true);
     setGameEnded(false);
     setBlessingTip({ show: false, text: '' });
+    
+    console.log('Game initialized!', gameStateRef.current);
   }, []);
 
   // 射箭
@@ -321,9 +323,8 @@ const CupidGame = ({ onBack }) => {
 
   // 更新遊戲邏輯
   const updateGame = useCallback(() => {
-    if (!gameStateRef.current.gameStarted) return;
-
     const state = gameStateRef.current;
+    console.log('updateGame called, arrows before:', state.arrows.length);
 
     // 更新箭頭位置
     state.arrows = state.arrows.filter(arrow => {
@@ -331,9 +332,17 @@ const CupidGame = ({ onBack }) => {
       arrow.y += arrow.vy;
       
       // 移除超出畫布的箭頭
-      return arrow.x >= 0 && arrow.x <= 800 && 
-             arrow.y >= 0 && arrow.y <= 500;
+      const inBounds = arrow.x >= 0 && arrow.x <= 800 && 
+                      arrow.y >= 0 && arrow.y <= 500;
+      
+      if (!inBounds) {
+        console.log('Arrow removed (out of bounds):', arrow);
+      }
+      
+      return inBounds;
     });
+    
+    console.log('updateGame called, arrows after:', state.arrows.length);
 
     // 更新愛心位置
     state.hearts = state.hearts.filter(heart => {
@@ -360,6 +369,7 @@ const CupidGame = ({ onBack }) => {
   // 遊戲循環
   const gameLoop = useCallback(() => {
     if (gameStateRef.current.gameStarted && !gameStateRef.current.gameEnded) {
+      console.log('Game loop running, arrows:', gameStateRef.current.arrows.length);
       updateGame();
       
       // 直接在這裡繪製遊戲，避免依賴問題
@@ -552,8 +562,11 @@ const CupidGame = ({ onBack }) => {
     return () => clearInterval(timer);
   }, [gameStarted, gameEnded]);
 
-  // 鼠標事件
+    // 鼠標事件
   useEffect(() => {
+    // 只有在遊戲開始後才綁定事件
+    if (!gameStarted || gameEnded) return;
+    
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -567,7 +580,41 @@ const CupidGame = ({ onBack }) => {
       console.log('Click detected!', e.clientX, e.clientY);
       console.log('Game started:', gameStateRef.current.gameStarted);
       console.log('Game ended:', gameStateRef.current.gameEnded);
-      shootArrow(e.clientX, e.clientY);
+      console.log('Canvas ref:', !!canvasRef.current);
+      
+      // 強制射箭，忽略遊戲狀態檢查
+      const canvas = canvasRef.current;
+      if (!canvas) {
+        console.log('No canvas found!');
+        return;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const targetX = (e.clientX - rect.left) * (800 / rect.width);
+      const targetY = (e.clientY - rect.top) * (500 / rect.height);
+
+      console.log('Target position:', targetX, targetY);
+
+      const cupid = gameStateRef.current.cupid;
+      console.log('Cupid position:', cupid);
+      
+      const dx = targetX - cupid.x;
+      const dy = targetY - cupid.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (distance > 0) {
+        const speed = 8;
+        const newArrow = {
+          x: cupid.x,
+          y: cupid.y,
+          vx: (dx / distance) * speed,
+          vy: (dy / distance) * speed,
+          id: Date.now() + Math.random()
+        };
+        gameStateRef.current.arrows.push(newArrow);
+        console.log('Arrow created:', newArrow);
+        console.log('Total arrows:', gameStateRef.current.arrows.length);
+      }
     };
 
     canvas.addEventListener('mousemove', handleMouseMove);
@@ -577,7 +624,7 @@ const CupidGame = ({ onBack }) => {
       canvas.removeEventListener('mousemove', handleMouseMove);
       canvas.removeEventListener('click', handleClick);
     };
-  }, [shootArrow]);
+  }, [gameStarted, gameEnded]);
 
   // 開始遊戲循環
   useEffect(() => {
